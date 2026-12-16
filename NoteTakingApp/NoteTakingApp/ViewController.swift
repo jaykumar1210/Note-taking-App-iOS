@@ -35,36 +35,16 @@ class ViewController: UIViewController, UIImagePickerControllerDelegate, UINavig
         if nItem != nil {
             txtNotes.text = nItem?.note
             
-            imgPhoto.image = UIImage(data: (nItem?.image)! as Data)
+            if let image = nItem?.image { imgPhoto.image = UIImage(data: image as Data) }
+            latitude = nItem?.latitude ?? ""
+            longtitude = nItem?.longtitude ?? ""
             
-            func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-                
-                // The array locations stores all the user's positions, and the position 0 is the most recent one
-                let location = locations[0]
-                
-                // Here we define the map's zoom. The value 0.01 is a pattern
-                let zoom:MKCoordinateSpan = MKCoordinateSpanMake(0.01, 0.01)
-                
-                // Store latitude and longitude received from smartphone
-                let myLocation:CLLocationCoordinate2D = CLLocationCoordinate2DMake(CLLocationDegrees( (nItem?.latitude)!)!, CLLocationDegrees( (nItem?.longtitude)!)!)
-                
-                // Based on myLocation and zoom define the region to be shown on the screen
-                let region:MKCoordinateRegion = MKCoordinateRegionMake(myLocation, zoom)
-                
-                // Setting the map itself based previous set-up
-                mapView.setRegion(region, animated: true)
-                
-                // Showing the blue dot in a map
-                mapView.showsUserLocation = true
-                
-                
-                
+            if let lat = Double(latitude), let lon = Double(longtitude) {
+                let coordinate = CLLocationCoordinate2DMake(lat, lon)
+                if CLLocationCoordinate2DIsValid(coordinate) {
+                    mapView.setRegion(MKCoordinateRegionMake(coordinate, MKCoordinateSpanMake(0.01, 0.01)), animated: true)
+                }
             }
-            
-            mapManager.delegate = self                            // ViewController is the "owner" of the map.
-            mapManager.desiredAccuracy = kCLLocationAccuracyBest  // Define the best location possible to be used in app.
-            mapManager.requestWhenInUseAuthorization()            // The feature will not run in background
-            mapManager.startUpdatingLocation()
 
         }
         else
@@ -85,7 +65,8 @@ class ViewController: UIViewController, UIImagePickerControllerDelegate, UINavig
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         
         // The array locations stores all the user's positions, and the position 0 is the most recent one
-        let location = locations[0]
+        guard let location = locations.last else { return }
+        manager.stopUpdatingLocation()
         
         // Here we define the map's zoom. The value 0.01 is a pattern
         let zoom:MKCoordinateSpan = MKCoordinateSpanMake(0.01, 0.01)
@@ -151,6 +132,7 @@ class ViewController: UIViewController, UIImagePickerControllerDelegate, UINavig
 
     @IBAction func AddPhotoCamera(_ sender: Any) {
         
+        guard UIImagePickerController.isSourceTypeAvailable(.camera) else { return }
         let pickerController = UIImagePickerController()
         pickerController.delegate = self
         pickerController.sourceType = UIImagePickerControllerSourceType.camera
@@ -167,7 +149,7 @@ class ViewController: UIViewController, UIImagePickerControllerDelegate, UINavig
         
         nItem.note = txtNotes.text
         
-        nItem.image = UIImagePNGRepresentation(imgPhoto.image!) as NSData?
+        nItem.image = imgPhoto.image.flatMap { UIImagePNGRepresentation($0) } as NSData?
         nItem.latitude = latitude
         nItem.longtitude = longtitude
         
@@ -184,7 +166,7 @@ class ViewController: UIViewController, UIImagePickerControllerDelegate, UINavig
     func editItem()
     {
         nItem?.note = txtNotes.text
-        nItem!.image = UIImagePNGRepresentation(imgPhoto.image!) as NSData?
+        nItem!.image = imgPhoto.image.flatMap { UIImagePNGRepresentation($0) } as NSData?
         nItem?.latitude = latitude
         nItem?.longtitude = longtitude
         
@@ -204,9 +186,9 @@ class ViewController: UIViewController, UIImagePickerControllerDelegate, UINavig
         if segue.identifier == "Email" {
             
             var emailVC = segue.destination as! sendMailVC;
-            emailVC.noteTitle = txtNotes.text!
+            emailVC.noteTitle = txtNotes.text ?? ""
             emailVC.noteLocation = latitude + "," + longtitude
-            emailVC.noteImg = imgPhoto.image!
+            emailVC.noteImg = imgPhoto.image ?? UIImage()
             emailVC.noteAttach = String(describing: imgPhoto.image)
             
         }
