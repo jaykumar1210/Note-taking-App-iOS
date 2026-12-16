@@ -66,30 +66,34 @@ class TableVC: UITableViewController, NSFetchedResultsControllerDelegate {
     override func numberOfSections(in tableView: UITableView) -> Int {
         // #warning Incomplete implementation, return the number of sections
         let numberOfSections = frc.sections?.count
-        return numberOfSections!
+        return numberOfSections ?? 0
     }
 
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         // #warning Incomplete implementation, return the number of rows
         let numberOfRowsInSection = frc.sections?[section].numberOfObjects
-        return numberOfRowsInSection!
+        return numberOfRowsInSection ?? 0
     }
 
     
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
                 // Configure the cell...
 
-        let cell = tableView.dequeueReusableCell(withIdentifier: "cell", for: indexPath) as! UITableViewCell
+        let cell = tableView.dequeueReusableCell(withIdentifier: "cell", for: indexPath)
         
         let list = frc.object(at: indexPath)as! NotesList
         // Configure the cell...
         
         cell.textLabel?.text = list.note
-        var latitude = list.latitude!
-        var longtitude = list.longtitude!
+        let latitude = list.latitude ?? "Unavailable"
+        let longtitude = list.longtitude ?? "Unavailable"
         
-        cell.detailTextLabel?.text = "Latitude:\(latitude) \nLongtitude: \(longtitude)"
-        cell.imageView?.image = UIImage(data: (list.image!) as Data)
+        cell.detailTextLabel?.text = "Latitude:\(latitude) \nLongitude: \(longtitude)"
+        if let image = list.image {
+            cell.imageView?.image = UIImage(data: image as Data)
+        } else {
+            cell.imageView?.image = nil
+        }
         
         return cell
     }
@@ -107,6 +111,7 @@ class TableVC: UITableViewController, NSFetchedResultsControllerDelegate {
     // Override to support editing the table view.
     override func tableView(_ tableView: UITableView, commit editingStyle: UITableViewCellEditingStyle, forRowAt indexPath: IndexPath) {
         
+        guard editingStyle == .delete else { return }
         let managedObject : NSManagedObject = frc.object(at: indexPath) as! NSManagedObject
         context.delete(managedObject)
         
